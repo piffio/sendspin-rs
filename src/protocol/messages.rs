@@ -716,7 +716,7 @@ pub type Rgb = [u8; 3];
 /// Colors may be extracted from album artwork, provided by the music source,
 /// or manually programmed by the server. All color fields are optional; the
 /// server sends only the palette entries it has.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ColorState {
     /// Server clock time in microseconds for when these colors are valid
     pub timestamp: i64,
@@ -751,7 +751,7 @@ pub struct ColorState {
 }
 
 /// Metadata state from server
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct MetadataState {
     /// Server timestamp for progress calculation (microseconds)
     pub timestamp: i64,
@@ -800,7 +800,7 @@ pub struct MetadataState {
 }
 
 /// Track progress information
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TrackProgress {
     /// Current position in milliseconds
     pub track_progress: i64,
@@ -823,7 +823,7 @@ pub enum RepeatMode {
 }
 
 /// Controller state from server
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ControllerState {
     /// List of supported commands
     pub supported_commands: Vec<String>,
@@ -832,11 +832,9 @@ pub struct ControllerState {
     /// Whether audio is muted
     pub muted: bool,
     /// Repeat mode
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub repeat: Option<RepeatMode>,
+    pub repeat: RepeatMode,
     /// Shuffle state
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub shuffle: Option<bool>,
+    pub shuffle: bool,
     /// Maximum absolute position in milliseconds a 'seek' may target (e.g.,
     /// the end of the current track). Present whenever 'seek' is in
     /// `supported_commands`; absent when the seekable range is unknown.

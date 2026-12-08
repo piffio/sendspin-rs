@@ -413,6 +413,40 @@ fn test_server_state_metadata_deserialization() {
 }
 
 #[test]
+fn controller_snapshot_requires_repeat_and_shuffle() {
+    let complete = serde_json::json!({
+        "type": "server/state",
+        "payload": {"controller": {
+            "supported_commands": [], "volume": 75, "muted": false,
+            "repeat": "off", "shuffle": false
+        }}
+    });
+    for field in ["repeat", "shuffle"] {
+        let mut missing = complete.clone();
+        missing["payload"]["controller"]
+            .as_object_mut()
+            .unwrap()
+            .remove(field);
+        assert!(
+            serde_json::from_value::<Message>(missing).is_err(),
+            "missing {field}"
+        );
+        let mut null = complete.clone();
+        null["payload"]["controller"][field] = serde_json::Value::Null;
+        assert!(
+            serde_json::from_value::<Message>(null).is_err(),
+            "null {field}"
+        );
+    }
+    let parsed: Message = serde_json::from_value(complete.clone()).unwrap();
+    let encoded = serde_json::to_value(parsed).unwrap();
+    assert_eq!(
+        encoded["payload"]["controller"],
+        complete["payload"]["controller"]
+    );
+}
+
+#[test]
 fn test_server_state_controller_deserialization() {
     let json = r#"{
         "type": "server/state",
@@ -434,8 +468,8 @@ fn test_server_state_controller_deserialization() {
             let controller = state.controller.expect("Expected controller");
             assert_eq!(controller.volume, 75);
             assert!(!controller.muted);
-            assert_eq!(controller.repeat, Some(RepeatMode::All));
-            assert_eq!(controller.shuffle, Some(true));
+            assert_eq!(controller.repeat, RepeatMode::All);
+            assert!(controller.shuffle);
             assert!(controller.supported_commands.contains(&"play".to_string()));
             assert!(controller
                 .supported_commands
@@ -611,6 +645,8 @@ fn test_server_state_controller_seek_max_ms() {
                 "supported_commands": ["play", "seek", "seek_relative"],
                 "volume": 75,
                 "muted": false,
+                "repeat": "off",
+                "shuffle": false,
                 "seek_max_ms": 245000
             }
         }
@@ -641,7 +677,9 @@ fn test_server_state_controller_seek_max_ms_absent_is_none() {
             "controller": {
                 "supported_commands": ["play", "seek_relative"],
                 "volume": 75,
-                "muted": false
+                "muted": false,
+                "repeat": "off",
+                "shuffle": false
             }
         }
     }"#;
