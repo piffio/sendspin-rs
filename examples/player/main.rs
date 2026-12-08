@@ -21,11 +21,21 @@ type SharedClock = std::sync::Arc<parking_lot::Mutex<ClockSync>>;
 /// application's own `controls.json`, not the library's persistence store —
 /// that store only keeps the identity key that gives the client its
 /// `client_id`.
-#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct PersistedControls {
     output_delay_ms: u16,
     volume: u8,
     muted: bool,
+}
+
+impl Default for PersistedControls {
+    fn default() -> Self {
+        Self {
+            output_delay_ms: 0,
+            volume: 50,
+            muted: false,
+        }
+    }
 }
 
 impl PersistedControls {
@@ -197,7 +207,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
             output_delay_ms: controls.output_delay_ms,
             required_lead_time_ms: 500,
             min_buffer_ms: 500,
-            supported_commands: vec![PlayerStateCommand::SetOutputDelay],
+            supported_commands: vec![
+                PlayerStateCommand::Volume,
+                PlayerStateCommand::Mute,
+                PlayerStateCommand::SetOutputDelay,
+            ],
             format: None,
         })
         .build()
